@@ -1,0 +1,55 @@
+name: OnlaynDacha Release & CD
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+jobs:
+  verify-and-release:
+    name: Release Quality Gate & Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Backend Test & Build
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+          npm run test:e2e
+          npm run build
+
+      - name: Frontend Test & Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://onlayndacha-api.onrender.com/api/v1' }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://onlayndacha.uz' }}
+
+      - name: Create GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+
+      - name: Trigger Render Backend Deploy Hook
+        if: secrets.RENDER_DEPLOY_HOOK_URL != ''
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+
+      - name: Trigger Vercel Frontend Deploy Hook
+        if: secrets.VERCEL_DEPLOY_HOOK_URL != ''
+        run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}"
+
+      - name: Trigger Netlify Frontend Deploy Hook
+        if: secrets.NETLIFY_DEPLOY_HOOK_URL != ''
+        run: curl -fsS -X POST -d '{}' "${{ secrets.NETLIFY_DEPLOY_HOOK_URL }}"
