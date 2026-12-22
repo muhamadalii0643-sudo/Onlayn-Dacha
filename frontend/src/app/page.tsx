@@ -10,6 +10,8 @@ import { DachaCard } from '@/components/DachaCard';
 import { SearchBar } from '@/components/SearchBar';
 import { fetchDachas } from '@/lib/api';
 
+export const dynamic = 'force-dynamic';
+
 const REGIONS = [
   {
     name: 'Chorvoq',
