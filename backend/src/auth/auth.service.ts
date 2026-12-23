@@ -200,7 +200,8 @@ export class AuthService {
   }
 
   private sanitizeUser(user: UserEntity) {
-    const { passwordHash: _ignored, ...safe } = user;
+    const { passwordHash, ...safe } = user;
+    void passwordHash;
     return safe;
   }
 }
